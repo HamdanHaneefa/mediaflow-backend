@@ -15,6 +15,14 @@ class Settings(BaseSettings):
     @property
     def DATABASE_URL(self) -> str:
         import os
+        env_url = os.getenv("DATABASE_URL")
+        if env_url:
+            # Render and Heroku use 'postgres://' which SQLAlchemy 1.4+ / 2.0 deprecated.
+            # We automatically convert it to 'postgresql://'.
+            if env_url.startswith("postgres://"):
+                env_url = env_url.replace("postgres://", "postgresql://", 1)
+            return env_url
+            
         if os.getenv("USE_SQLITE", "true").lower() == "true":
             return "sqlite:///./mediaflow_crm.db"
         return f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
